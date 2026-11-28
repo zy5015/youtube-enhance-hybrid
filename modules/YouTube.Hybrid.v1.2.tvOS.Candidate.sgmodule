@@ -1,0 +1,24 @@
+#!name = YouTube Enhance Hybrid FastStart v1.2 tvOS (Candidate)
+#!desc = Apple TV 专用 JSC 候选版：保留本地响应去广告和 log_event 处理，限制响应体为 2 MiB，不使用第三方播放 Worker；需电视实机验证。
+#!author = Maasea / organized by zhaomo08
+#!homepage = https://github.com/zy5015/youtube-enhance-hybrid
+#!icon = https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/YouTube.png
+#!category = YouTube
+#!date = 2026-11-28
+#!version = 2026.11.28-hybrid-fs1.2-tvos-candidate
+#!arguments = CaptionLang:"off",BlockUpload:true,BlockImmersive:true,BlockShorts:false,Debug:false
+#!arguments-desc = CaptionLang: 字幕翻译语言，默认 off。示例：zh-Hans、zh-Hant、en、ja；若同时使用 DualSubs，请保持 off。\n\nBlockUpload: 是否隐藏上传按钮。\n\nBlockImmersive: 是否隐藏选段/沉浸式入口。\n\nBlockShorts: 是否隐藏 Shorts，默认 false。\n\nDebug: 是否开启调试日志，默认 false。
+
+[Rule]
+# 禁用 QUIC/UDP，确保需要改写的请求回落到可 MITM 的 HTTPS/TCP
+AND,((DOMAIN-SUFFIX,googlevideo.com),(PROTOCOL,UDP)),REJECT
+AND,((DOMAIN,youtubei.googleapis.com),(PROTOCOL,UDP)),REJECT
+
+[Script]
+# 响应：本地过滤，限制 JSC 缓冲体积，过大响应原样通过
+YT.Hybrid12TV.response = type=http-response, pattern=^https:\/\/youtubei\.googleapis\.com\/youtubei\/v1\/(browse|next|player|search|reel\/reel_watch_sequence|guide|account\/get_setting|get_watch|log_event|config)(\?.*)?$, requires-body=1, max-size=2097152, binary-body-mode=1, engine=jsc, script-path=https://raw.githubusercontent.com/zy5015/youtube-enhance-hybrid/fd243dcd0f9f6069771074ae6f99463c8540d250/scripts/v1.2-tvos-candidate/youtube.response.js, argument="{"captionLang":"{{{CaptionLang}}}","blockUpload":{{{BlockUpload}}},"blockImmersive":{{{BlockImmersive}}},"blockShorts":{{{BlockShorts}}},"debug":{{{Debug}}}}"
+
+YT.Hybrid12TV.request.log_event = type=http-request, pattern=^https:\/\/youtubei\.googleapis\.com\/youtubei\/v1\/log_event(\?.*)?$, requires-body=0, engine=jsc, script-path=https://raw.githubusercontent.com/zy5015/youtube-enhance-hybrid/fd243dcd0f9f6069771074ae6f99463c8540d250/scripts/v1.2-tvos-candidate/youtube.request.js
+
+[MITM]
+hostname = %APPEND% *.googlevideo.com, youtubei.googleapis.com
